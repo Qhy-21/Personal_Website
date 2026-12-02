@@ -19,14 +19,13 @@ type Skill = { name: string; level: number }
 
 const { t, locale } = useI18n()
 const isEnglish = computed(() => locale.value === 'en')
-const colors = ['#d990b4', '#8da8d7', '#89b6ad', '#b39bd6', '#bea0d6', '#8caacb', '#80b6ae', '#b29bc9', '#86b0bf', '#c4a479']
+const colors = ['#d990b4', '#8da8d7', '#89b6ad', '#b39bd6', '#bea0d6', '#8caacb', '#80b6ae', '#b29bc9', '#86b0bf']
 const mlNames = [
   { zh: '机器学习基础', en: 'ML fundamentals' },
   { zh: '监督学习', en: 'Supervised learning' },
   { zh: '动手实践', en: 'Hands-on practice' },
   { zh: '评估与特征', en: 'Evaluation & features' },
   { zh: '数据科学生态', en: 'Data science' },
-  { zh: '下一步学习', en: 'Learning next' },
 ]
 const mlDescriptions = [
   { zh: '从学习方式到优化方法，整理理解模型的基础概念。', en: 'Learning paradigms, optimization, and the concepts behind a model.' },
@@ -34,9 +33,8 @@ const mlDescriptions = [
   { zh: '把算法放进真实的数据集里，从实现、实验中积累理解。', en: 'From implementation to experiments: putting algorithms to work on datasets.' },
   { zh: '从数据准备、特征处理到模型评估，观察每一步如何影响结果。', en: 'Data preparation, feature processing, and the evaluation of model results.' },
   { zh: '围绕 Python，整理数据处理、可视化与交互实验的工具。', en: 'The Python tools for data preparation, visualization, and interactive experiments.' },
-  { zh: '正在学习与接下来想探索的方向。这些是学习计划，尚不代表已掌握。', en: 'Current study and future directions. These are learning plans, not completed skills.' },
 ]
-const mlMarks = ['ML', 'f(x)', 'LAB', 'F₁', 'PY', '→']
+const mlMarks = ['ML', 'f(x)', 'LAB', 'F₁', 'PY']
 const planets: Planet[] = [
   ...groupKeys.map((groupKey: string, index: number) => ({
     id: 'skill-' + index,
@@ -62,7 +60,6 @@ const activePlanet = computed(() => planets.find(planet => planet.id === activeI
 const activeCard = computed(() => activePlanet.value.mlIndex == null ? null : mlCardsData[activePlanet.value.mlIndex])
 const activeSkills = computed<Skill[]>(() => activePlanet.value.groupKey ? skillsData[activePlanet.value.groupKey] : [])
 const activeTopics = computed<string[]>(() => activeCard.value ? (isEnglish.value ? activeCard.value.topicsEn : activeCard.value.topics) : [])
-const isLearningNext = computed(() => Boolean(activeCard.value?.dashed))
 const engineeringCount = planets.filter(planet => planet.family === 'engineering').length
 const skillCount = Object.values(skillsData).reduce((sum, skills) => sum + skills.length, 0)
 const topicCount = mlCardsData.reduce((sum, card) => sum + card.topics.length, 0)
@@ -95,8 +92,7 @@ function planetNodeCount(planet: Planet) {
   return planet.groupKey ? skillsData[planet.groupKey].length : mlCardsData[planet.mlIndex ?? 0].topics.length
 }
 function planetLabel(planet: Planet) {
-  const next = planet.mlIndex != null && mlCardsData[planet.mlIndex].dashed
-  return planetName(planet, true) + (isEnglish.value ? ', ' + planetNodeCount(planet) + ' knowledge nodes' : '，' + planetNodeCount(planet) + ' 个知识节点') + (next ? (isEnglish.value ? ', learning plans' : '，学习计划') : '')
+  return planetName(planet, true) + (isEnglish.value ? ', ' + planetNodeCount(planet) + ' knowledge nodes' : '，' + planetNodeCount(planet) + ' 个知识节点')
 }
 function motionBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -164,7 +160,7 @@ function skillName(skill: Skill) {
             :key="planet.id"
             type="button"
             class="domain-planet"
-            :class="['planet-' + index, { 'is-active': activeId === planet.id, 'is-next': planet.mlIndex != null && mlCardsData[planet.mlIndex].dashed }]"
+            :class="['planet-' + index, { 'is-active': activeId === planet.id }]"
             :style="{ '--planet-color': planet.color, '--planet-diameter': Math.min(66, 42 + planetNodeCount(planet) * 2) + 'px' }"
             :data-planet-id="planet.id"
             :aria-label="planetLabel(planet)"
@@ -178,7 +174,7 @@ function skillName(skill: Skill) {
               <span class="planet-selected"><SiteIcon name="arrow-up-right" :size="11" /></span>
             </span>
             <span class="planet-name">{{ planetName(planet) }}</span>
-            <span class="planet-kind">{{ planet.mlIndex != null && mlCardsData[planet.mlIndex].dashed ? (isEnglish ? 'PLANNED' : '学习计划') : (planet.family === 'engineering' ? (isEnglish ? 'ENGINEERING' : '工程基础') : (isEnglish ? 'AI LEARNING' : 'AI 学习')) }}</span>
+            <span class="planet-kind">{{ planet.family === 'engineering' ? (isEnglish ? 'ENGINEERING' : '工程基础') : (isEnglish ? 'AI LEARNING' : 'AI 学习') }}</span>
           </button>
         </div>
 
@@ -191,13 +187,13 @@ function skillName(skill: Skill) {
         </footer>
       </div>
 
-      <aside id="active-planet-panel" ref="panelRef" class="planet-panel" :class="{ 'is-planned': isLearningNext }" :style="{ '--planet-color': activePlanet.color }" aria-labelledby="active-planet-title">
+      <aside id="active-planet-panel" ref="panelRef" class="planet-panel" :style="{ '--planet-color': activePlanet.color }" aria-labelledby="active-planet-title">
         <button type="button" class="map-return" @click="returnToMap"><SiteIcon name="arrow-left" :size="16" />{{ isEnglish ? 'Back to the planets' : '返回知识星图' }}</button>
         <p class="selection-announcement" role="status">{{ isEnglish ? 'Selected: ' : '已选择：' }}{{ planetName(activePlanet, true) }}</p>
         <div :key="activeId" class="panel-content">
           <div class="panel-heading">
             <div class="panel-title-copy">
-              <p class="panel-kicker">{{ isLearningNext ? (isEnglish ? 'THE NEXT ORBIT' : '下一段探索') : (isEnglish ? 'CURRENT PLANET' : '当前知识星球') }}</p>
+              <p class="panel-kicker">{{ isEnglish ? 'CURRENT PLANET' : '当前知识星球' }}</p>
               <h2 id="active-planet-title" ref="panelTitleRef" tabindex="-1">{{ planetName(activePlanet, true) }}</h2>
             </div>
             <span class="panel-planet-mark" aria-hidden="true">{{ activePlanet.mark }}</span>
@@ -206,7 +202,7 @@ function skillName(skill: Skill) {
 
           <div class="panel-stats">
             <span>{{ t('skills.nodes', { n: activeNodeCount }) }}</span>
-            <span class="panel-status"><i aria-hidden="true"></i>{{ isLearningNext ? (isEnglish ? 'Learning plans' : '正在学习 / 下一步') : activeCard ? (isEnglish ? 'Learning notes' : '学习与实践笔记') : t('skills.status') }}</span>
+            <span class="panel-status"><i aria-hidden="true"></i>{{ activeCard ? (isEnglish ? 'Learning notes' : '学习与实践笔记') : t('skills.status') }}</span>
           </div>
 
           <div v-if="activePlanet.groupKey" class="knowledge-bands">
@@ -226,7 +222,6 @@ function skillName(skill: Skill) {
               <div class="topic-copy" v-html="topic"></div>
             </li>
           </ol>
-          <p v-if="isLearningNext" class="learning-note">{{ isEnglish ? 'A direction to grow into, one experiment at a time.' : '为下一次探索留一个位置，一点点靠近。' }}</p>
         </div>
       </aside>
     </div>
@@ -271,13 +266,12 @@ function skillName(skill: Skill) {
 .domain-planet.is-active .planet-name { font-weight: 600; }
 .domain-planet.is-active .planet-sphere { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
 .domain-planet.is-active .planet-orbit, .domain-planet.is-active .planet-selected { opacity: 1; }
-.domain-planet.is-next .planet-sphere, .domain-planet.is-next .planet-orbit { border-style: dashed; }
 .domain-planet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .planet-0 { grid-area: 1 / 2; } .planet-1 { grid-area: 1 / 4; }
 .planet-2 { grid-area: 2 / 1; } .planet-3 { grid-area: 2 / 5; }
 .planet-4 { grid-area: 3 / 2; } .planet-5 { grid-area: 3 / 4; }
 .planet-6 { grid-area: 4 / 1; } .planet-7 { grid-area: 4 / 5; }
-.planet-8 { grid-area: 5 / 2; } .planet-9 { grid-area: 5 / 4; }
+.planet-8 { grid-area: 5 / 3; }
 .map-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 24px; padding: 18px 0; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; line-height: 1.7; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .map-legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -298,8 +292,6 @@ function skillName(skill: Skill) {
 .panel-stats { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 11px; line-height: 1.8; }
 .panel-status { display: inline-flex; align-items: center; gap: 7px; }
 .panel-status i { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); flex-shrink: 0; }
-.is-planned .panel-status { color: var(--accent); }
-.is-planned .panel-status i { background: transparent; border: 1px solid var(--accent); width: 7px; height: 7px; }
 .knowledge-bands { display: grid; gap: 24px; margin-top: 24px; }
 .knowledge-band h3 { color: var(--text-muted); font-size: 12px; line-height: 1.6; font-weight: 500; margin: 0 0 12px; }
 .knowledge-band ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -311,7 +303,6 @@ function skillName(skill: Skill) {
 .topic-number { font-family: var(--font-mono); font-size: 10px; line-height: 1.8; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .topic-copy { min-width: 0; color: var(--text-muted); font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
 .topic-copy :deep(strong) { color: var(--text); font-weight: 600; }
-.learning-note { padding: 16px 18px; margin: 24px 0 0; background: var(--accent-light); border-left: 2px dashed var(--accent); font-size: 13px; line-height: 1.9; color: var(--text-muted); }
 .map-return { display: none; }
 .selection-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .universe-colophon { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin-top: 24px; color: var(--text-muted); font-size: 11px; line-height: 1.8; }
@@ -331,7 +322,7 @@ function skillName(skill: Skill) {
   .planet-0 { grid-area: 1 / 1; } .planet-1 { grid-area: 1 / 2; } .planet-2 { grid-area: 1 / 3; }
   .planet-3 { grid-area: 2 / 1; } .planet-4 { grid-area: 2 / 3; }
   .planet-5 { grid-area: 3 / 1; } .planet-6 { grid-area: 3 / 3; }
-  .planet-7 { grid-area: 4 / 1; } .planet-8 { grid-area: 4 / 2; } .planet-9 { grid-area: 4 / 3; }
+  .planet-7 { grid-area: 4 / 1; } .planet-8 { grid-area: 4 / 3; }
   .knowledge-core { grid-area: 2 / 2 / 4 / 3; width: min(100%, 64px); gap: 3px; padding: 8px 4px; }
   .knowledge-core::before { inset: -5px; }
   .knowledge-core::after { inset: -10px; }
@@ -364,7 +355,6 @@ function skillName(skill: Skill) {
   .planet-topics { margin-top: 4px; }
   .planet-topics li { grid-template-columns: 17px minmax(0, 1fr); gap: 8px; padding: 12px 0; }
   .topic-copy { font-size: 13px; line-height: 1.8; }
-  .learning-note { padding: 12px 14px; margin-top: 18px; }
   .universe-colophon { margin-top: 16px; gap: 6px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel-content { animation: none; } .planet-sphere, .planet-orbit { transition: none; } .domain-planet:hover .planet-sphere { transform: none; } }

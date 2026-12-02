@@ -14,7 +14,7 @@ const visited = shallowRef(new Set<string>())
 const bouncing = shallowRef<string | null>(null)
 const navItems = [
   { path: '/', key: 'home' }, { path: '/skills', key: 'skills' },
-  { path: '/projects', key: 'projects' }, { path: '/journal', key: 'journal' },
+  { path: '/journal', key: 'journal' },
   { path: '/about', key: 'about' }, { path: '/guestbook', key: 'guestbook' },
   { path: '/xusong-bot', key: 'xusongBot' },
 ]
@@ -254,7 +254,7 @@ onUnmounted(() => {
   .logo-caption { display: none; }
   .header-actions { grid-column: 2; grid-row: 1; }
   .dock-stage { display: block; grid-row: 2; grid-column: 1 / -1; width: 100%; height: auto; padding: 2px 0 0; border-top: 1px solid var(--border); }
-  .dock-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; gap: 0; }
+  .dock-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 0; }
   .dock-link { display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; min-height: 44px; height: auto; padding: 6px 1px; border-radius: 4px; }
   .dock-name { position: static; width: auto; max-width: 100%; font-size: 11px; line-height: 1.4; white-space: normal; text-align: center; overflow-wrap: anywhere; transform: none; }
   .dock-link.is-active { background: var(--accent-light); }

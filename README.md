@@ -27,8 +27,8 @@
 - **构建：** Vite 5
 - **国际化：** vue-i18n (Composition API 模式)
 - **评论：** Waline
-- **架构：** 组件化 SPA，8 条路由（含 /contact 重定向至 /about），全部 lazy-load
-- **数据：** 本地 JS 数据模块驱动（技能、项目、日记、兴趣、ML 知识树、许嵩歌曲库）
+- **架构：** 组件化 SPA，6 个主栏目及碎碎念阅读页，页面按需加载；旧 /projects 跳转首页，/contact 跳转 /about
+- **数据：** 本地 JS 数据模块驱动（技能、日记、兴趣、ML 知识树、许嵩歌曲库）
 - **后端：** Vercel Serverless Function（`api/visitor.js`），Upstash Redis 持久化访客计数
 - **部署：** Vite build → Vercel（SPA fallback）
 
@@ -43,11 +43,10 @@
 │   │   ├── EmojiPicker.vue  # 留言板表情选择器
 │   │   ├── BracketTree.vue  # 许嵩歌曲淘汰赛 Bracket 树
 │   │   └── SongCard.vue     # 许嵩歌曲卡片（投票用）
-│   ├── views/               # 7 个页面 + 1 个重定向
+│   ├── views/               # 6 个主栏目 + 碎碎念阅读页
 │   │   ├── Home.vue         # 首页（头像、心情、兴趣云、访客统计）
 │   │   ├── About.vue        # 关于（简介、时间轴、联络方式、简历内联）
 │   │   ├── Skills.vue       # 技能树（进度条 + ML 知识卡片）
-│   │   ├── Projects.vue     # 项目作品（模态框展示）
 │   │   ├── Journal.vue      # 碎碎念（3D 书页翻页）
 │   │   ├── Guestbook.vue    # 留言板（Waline + EmojiPicker）
 │   │   └── XusongBot.vue    # 许嵩歌曲淘汰赛（BracketTree + SongCard）
@@ -55,7 +54,6 @@
 │   │   └── useTournament.js # 淘汰赛状态管理逻辑
 │   ├── data/                # 数据模块
 │   │   ├── skills.js        # 技能数据（4 组进度条）
-│   │   ├── projects.js      # 项目数据（6 个项目，中英双语）
 │   │   ├── journals.js      # 诗歌/碎碎念数据
 │   │   ├── interests.js     # 兴趣标签定义（16 个兴趣）
 │   │   ├── mlCards.js       # ML 知识树卡片

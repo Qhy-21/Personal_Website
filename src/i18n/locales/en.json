@@ -12,7 +12,6 @@
     "home": "Home",
     "about": "About",
     "skills": "Skills",
-    "projects": "Projects",
     "journal": "Journal",
     "guestbook": "Guestbook",
     "xusongBot": "Xu Song Bot"
@@ -79,12 +78,6 @@
     "mlTitle": "Deep-space archive · ML KNOWLEDGE",
     "mlIntro": "Detailed machine-learning notes live here. Open one subject at a time.",
     "mlFooter": "The edge of this map keeps expanding"
-  },
-  "projects": {
-    "title": "Projects · PROJECTS",
-    "githubWarning": "(GitHub access may be restricted on networks in mainland China. Project preview images are being prepared; please check back.)",
-    "viewOnGithub": "View on GitHub",
-    "viewOnBilibili": "Watch on Bilibili"
   },
   "journal": {
     "title": "Notes · NOTES",

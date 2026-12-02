@@ -4,7 +4,7 @@ const routes = [
   { path: '/', name: 'Home', component: () => import('../views/Home.vue') },
   { path: '/about', name: 'About', component: () => import('../views/About.vue') },
   { path: '/skills', name: 'Skills', component: () => import('../views/Skills.vue') },
-  { path: '/projects', name: 'Projects', component: () => import('../views/Projects.vue') },
+  { path: '/projects', redirect: '/' },
   { path: '/journal', name: 'Journal', component: () => import('../views/Journal.vue') },
   // Articles (文章)
   { path: '/journal/articles', name: 'JournalArticles', component: () => import('../views/JournalDetail.vue') },

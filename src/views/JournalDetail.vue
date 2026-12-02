@@ -387,6 +387,7 @@ watch(() => route.fullPath, load)
 .breadcrumb-current { color: var(--text); }
 .breadcrumb-entry { color: var(--text-muted); overflow-wrap: anywhere; }
 .detail-loading, .detail-empty { text-align: center; padding: 96px 24px; color: var(--text-muted); font-size: 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.detail-empty h1 { font-size: clamp(26px, 3vw, 32px); }
 .reader-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: flex-start; }
 .article-sidebar { position: sticky; top: var(--header-offset, 112px); max-height: calc(100dvh - var(--header-offset, 112px) - 32px); overflow-y: auto; scrollbar-width: thin; padding-right: 12px; }
 .sidebar-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding: 0 10px 16px; border-bottom: 1px solid var(--border); }
@@ -405,13 +406,13 @@ watch(() => route.fullPath, load)
 .reader-main { min-width: 0; padding: clamp(28px, 4vw, 52px); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 .reading-eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--text-muted); }
 .reader-main :deep(.markdown-body) { font-size: 17px; line-height: 1.95; color: var(--text); }
-.reader-main :deep(.markdown-body h1) { font-family: var(--font-display); font-size: clamp(28px, 3vw, 40px); font-weight: 500; color: var(--text); padding-bottom: 24px; margin-bottom: 32px; line-height: 1.5; letter-spacing: .02em; }
+.reader-main :deep(.markdown-body h1) { font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 32px); font-weight: 500; color: var(--text); padding-bottom: 20px; margin-bottom: 28px; line-height: 1.5; letter-spacing: .02em; }
 .reader-main :deep(.markdown-body h2), .reader-main :deep(.markdown-body h3) { font-family: var(--font-display); color: var(--text); line-height: 1.6; }
 .reader-main :deep(.markdown-body p) { line-height: 2; margin-bottom: 24px; }
 .reader-main :deep(.poem-body p) { line-height: 2.25; }
 .reader-main :deep(.markdown-body a) { text-decoration: underline; text-underline-offset: 4px; }
 .reader-main :deep(.markdown-body pre) { max-width: 100%; }
-.essay-collection-title { font-family: var(--font-display); font-size: 40px; font-weight: 500; margin: 0 0 48px; line-height: 1.4; }
+.essay-collection-title { font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 32px); font-weight: 500; margin: 0 0 32px; line-height: 1.4; }
 .essay-block { scroll-margin-top: 8px; margin-bottom: 48px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
 .essay-block:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 .essay-number { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-bottom: 20px; font-variant-numeric: tabular-nums; }
@@ -450,9 +451,9 @@ watch(() => route.fullPath, load)
   .detail-breadcrumb { font-size: 12px; gap: 8px; }
   .reader-main { padding: 28px 20px; }
   .reader-main :deep(.markdown-body) { font-size: 16px; }
-  .reader-main :deep(.markdown-body h1) { font-size: 28px; }
+  .reader-main :deep(.markdown-body h1) { font-size: 24px; }
   .reading-eyebrow { margin-bottom: 24px; font-size: 10px; }
-  .essay-collection-title { font-size: 32px; }
+  .essay-collection-title { font-size: 24px; }
   .entry-pager { flex-direction: column; }
   .entry-pager-btn { max-width: none; width: 100%; }
   .entry-pager-btn--next { text-align: left; align-items: flex-start; }
@@ -465,11 +466,11 @@ watch(() => route.fullPath, load)
   .reader-main { padding: 18px 14px; }
   .reading-eyebrow { margin-bottom: 16px; gap: 8px; font-size: 9px; }
   .reader-main :deep(.markdown-body) { font-size: 16px; line-height: 1.9; }
-  .reader-main :deep(.markdown-body h1) { font-size: 24px; padding-bottom: 16px; margin-bottom: 18px; }
+  .reader-main :deep(.markdown-body h1) { font-size: 22px; padding-bottom: 16px; margin-bottom: 18px; }
   .reader-main :deep(.markdown-body h2) { font-size: 21px; margin-top: 26px; }
   .reader-main :deep(.markdown-body p) { margin-bottom: 18px; line-height: 1.95; }
   .reader-main :deep(.poem-body p) { line-height: 2.1; }
-  .essay-collection-title { font-size: 24px; margin-bottom: 24px; }
+  .essay-collection-title { font-size: 22px; margin-bottom: 24px; }
   .essay-block { margin-bottom: 28px; padding-bottom: 24px; }
   .essay-number { margin-bottom: 12px; }
   .entry-pager { margin-top: 28px; padding-top: 18px; gap: 12px; }
@@ -477,7 +478,7 @@ watch(() => route.fullPath, load)
   .sidebar-fab { right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 44px; padding: 10px 14px; font-size: 13px; }
   .sidebar-panel { padding-inline: 16px; }
   .detail-loading, .detail-empty { padding: 44px 18px; }
-  .detail-empty h1 { font-size: 24px; margin-bottom: 14px; }
+  .detail-empty h1 { font-size: 22px; margin-bottom: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar-slide-enter-active, .sidebar-slide-leave-active, .sidebar-slide-enter-active .sidebar-panel, .sidebar-slide-leave-active .sidebar-panel { transition: none; } }
 </style>

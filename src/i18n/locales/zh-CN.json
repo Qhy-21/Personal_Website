@@ -12,7 +12,6 @@
     "home": "首页",
     "about": "关于",
     "skills": "技能树",
-    "projects": "项目",
     "journal": "碎碎念",
     "guestbook": "留言板",
     "xusongBot": "许嵩bot"
@@ -79,12 +78,6 @@
     "mlTitle": "深空档案 · ML KNOWLEDGE",
     "mlIntro": "机器学习的详细笔记被收纳在这里，每次展开一个主题。",
     "mlFooter": "知识边界仍在向外扩展"
-  },
-  "projects": {
-    "title": "项目 · PROJECTS",
-    "githubWarning": "（国内IP会有访问限制哦~ 项目预览图正在计划更新中......请耐心等候）",
-    "viewOnGithub": "在 GitHub 上查看",
-    "viewOnBilibili": "在 B站 观看"
   },
   "journal": {
     "title": "碎碎念 · NOTES",

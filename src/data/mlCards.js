@@ -84,23 +84,6 @@ const mlCards = [
       '<strong>scikit-learn</strong> — unified API for classification/regression/clustering, model evaluation',
       '<strong>Jupyter Notebook</strong> — interactive experiments and writing Markdown reports',
     ] },
-  { title: '🎯 正在学习 / 下一步', titleEn: '🎯 Currently Learning / Next Steps', open: true, dashed: true,
-    topics: [
-      '<strong>数学基础</strong> —— 线性代数（矩阵求导、SVD）、概率论（MLE）、信息论',
-      '<strong>集成学习</strong> —— Random Forest、XGBoost 的原理与调参',
-      '<strong>特征工程进阶</strong> —— PCA 降维、特征选择、类别编码',
-      '<strong>神经网络入门</strong> —— 反向传播推导、PyTorch 基础',
-      '<strong>NLP 入门</strong> —— 词向量（Word2Vec）、文本预处理流水线',
-      '<strong>面试准备</strong> —— ML 八股文、手推公式、Kaggle 入门',
-    ],
-    topicsEn: [
-      '<strong>Math Foundations</strong> — linear algebra (matrix calculus, SVD), probability (MLE), information theory',
-      '<strong>Ensemble Learning</strong> — Random Forest, XGBoost theory & hyperparameter tuning',
-      '<strong>Advanced Feature Engineering</strong> — PCA dimensionality reduction, feature selection, categorical encoding',
-      '<strong>Intro to Neural Networks</strong> — backpropagation derivation, PyTorch basics',
-      '<strong>Intro to NLP</strong> — word vectors (Word2Vec), text preprocessing pipelines',
-      '<strong>Interview Prep</strong> — common ML interview questions, formula derivations, getting started with Kaggle',
-    ] },
 ]
 
 export default mlCards

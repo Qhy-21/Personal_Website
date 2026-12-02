@@ -100,6 +100,10 @@ onUnmounted(() => visitorRequest.abort())
     <div class="hero-copy">
       <p class="eyebrow"><span class="pixel-spark" aria-hidden="true"></span>{{ isEnglish ? 'A personal space on the internet' : '一个写代码，也写字的人' }}</p>
       <h1 id="home-title" class="hero-title">{{ t('home.greeting') }}<span class="title-stop" aria-hidden="true">.</span></h1>
+      <div class="visitor-line">
+        <button v-if="visitorTotal !== null" type="button" class="visitor-count" @click="visitorOpen = true"><SiteIcon name="globe" :size="14" />{{ t('home.visitorCount', { n: visitorTotal.toLocaleString() }) }}<SiteIcon name="arrow-up-right" :size="13" /></button>
+        <span v-else-if="visitorFailed" class="visitor-unavailable">{{ isEnglish ? 'Visitor statistics are taking a little break.' : '访客统计暂时休息中。' }}</span>
+      </div>
       <p class="hero-subtitle">{{ t('home.subtitle') }}</p>
       <p class="hero-text">{{ t('home.intro') }}</p>
       <div class="hero-footnote">
@@ -132,11 +136,6 @@ onUnmounted(() => visitorRequest.abort())
     <div class="interest-foot"><span>{{ isEnglish ? 'Curiosity is a way of life.' : '对世界保持好奇。' }}</span><span class="explore-progress">{{ isEnglish ? 'EXPLORED' : '已探索' }}<b>{{ String(dismissedTags.size).padStart(2, '0') }}</b><span>/ {{ interests.length }}</span></span></div>
   </section>
 
-  <div class="visitor-line">
-    <button v-if="visitorTotal !== null" type="button" class="visitor-count" @click="visitorOpen = true"><SiteIcon name="globe" :size="14" />{{ t('home.visitorCount', { n: visitorTotal.toLocaleString() }) }}<SiteIcon name="arrow-up-right" :size="13" /></button>
-    <span v-else-if="visitorFailed" class="visitor-unavailable">{{ isEnglish ? 'Visitor statistics are taking a little break.' : '访客统计暂时休息中。' }}</span>
-  </div>
-
   <Teleport to="body">
     <Transition name="modal"><div v-if="avatarModalOpen" class="home-modal" @click.self="avatarModalOpen = false"><div ref="avatarDialogRef" class="avatar-dialog" role="dialog" aria-modal="true" :aria-label="isEnglish ? 'Illustration' : '插画大图'" tabindex="-1"><button type="button" class="dialog-close icon-button" @click="avatarModalOpen = false" :aria-label="isEnglish ? 'Close' : '关闭'"><SiteIcon name="close" /></button><img :src="AVATAR" width="540" height="540" :alt="isEnglish ? 'A white car beside a golden field' : '停在金色田野旁的白色小车'"></div></div></Transition>
     <Transition name="modal"><div v-if="qrModalOpen" class="home-modal" @click.self="qrModalOpen = false"><div ref="qrDialogRef" class="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title" tabindex="-1"><button type="button" class="dialog-close icon-button" @click="qrModalOpen = false" :aria-label="isEnglish ? 'Close' : '关闭'"><SiteIcon name="close" /></button><p class="eyebrow">NICE TO MEET YOU</p><h2 id="qr-title">{{ isEnglish ? 'Let’s be friends.' : '很高兴，你看到了这里。' }}</h2><img src="/wechat-qr.jpg" width="200" height="200" :alt="isEnglish ? 'WeChat QR code' : '微信二维码'"><p>{{ t('home.qrFriendText') }}</p></div></div></Transition>
@@ -148,7 +147,7 @@ onUnmounted(() => visitorRequest.abort())
 <style scoped>
 .home-hero { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: clamp(32px, 6vw, 88px); padding: 40px 0 64px; }
 .hero-copy { min-width: 0; padding-bottom: 20px; }
-.hero-title { font: 500 clamp(54px, 6.6vw, 82px)/1.3 var(--font-display); letter-spacing: .1em; margin: 24px 0 10px; overflow-wrap: anywhere; }
+.hero-title { font: 500 clamp(40px, 4.8vw, 60px)/1.3 var(--font-display); letter-spacing: .1em; margin: 24px 0 10px; overflow-wrap: anywhere; }
 .title-stop { color: var(--accent); letter-spacing: 0; }
 .hero-subtitle { font: 400 clamp(20px, 2.5vw, 28px)/1.6 var(--font-display); letter-spacing: .07em; margin: 0 0 24px; color: var(--text); }
 .hero-text { font-size: 15px; line-height: 2; color: var(--text-muted); white-space: pre-line; margin: 0 0 28px; max-width: 420px; }
@@ -186,8 +185,9 @@ onUnmounted(() => visitorRequest.abort())
 .interest-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 11px; }
 .explore-progress { display: flex; gap: 9px; align-items: baseline; font: 10px/1.8 var(--font-mono); letter-spacing: .04em; }
 .explore-progress b { color: var(--accent); font-weight: 500; font-size: 15px; }
-.visitor-line { display: flex; justify-content: center; min-height: 44px; margin-top: 24px; }
-.visitor-count { display: inline-flex; align-items: center; gap: 10px; border: 0; min-height: 44px; background: transparent; color: var(--text-muted); font-size: 11px; }
+.visitor-line { display: flex; align-items: center; min-height: 44px; margin: 0 0 12px; }
+.visitor-count { display: inline-flex; align-items: center; gap: 8px; min-width: 0; border: 0; padding: 0; min-height: 44px; background: transparent; color: var(--text-muted); font-size: 11px; text-align: left; }
+.visitor-count :deep(svg) { flex-shrink: 0; }
 .visitor-count:hover { color: var(--accent); }
 .visitor-unavailable { align-self: center; color: var(--text-muted); font-size: 11px; }
 .home-modal { position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: 24px; background: rgba(20, 15, 30, .62); backdrop-filter: blur(8px); }
@@ -200,12 +200,12 @@ onUnmounted(() => visitorRequest.abort())
 .qr-dialog h2 { font: 500 24px/1.7 var(--font-display); text-wrap: balance; }
 .qr-dialog img { display: block; margin: 24px auto; border-radius: var(--radius-sm); }
 .qr-dialog > p:last-child { font-size: 14px; color: var(--text-muted); }
-@media (max-width: 900px) { .home-hero { gap: 32px; padding-top: 24px; } .hero-title { font-size: 60px; } .hero-subtitle { font-size: 22px; } .window-bar { font-size: 8px; } .mood-note { padding-inline: 8px; gap: 6px; } .mood-note p { font-size: 16px; } }
+@media (max-width: 900px) { .home-hero { gap: 32px; padding-top: 24px; } .hero-title { font-size: 48px; } .hero-subtitle { font-size: 22px; } .window-bar { font-size: 8px; } .mood-note { padding-inline: 8px; gap: 6px; } .mood-note p { font-size: 16px; } }
 @media (max-width: 640px), (max-width: 980px) and (max-height: 500px) {
   .home-hero { grid-template-columns: minmax(0, 1fr) minmax(92px, 30%); align-items: start; padding: 8px 0 22px; gap: 14px; }
   .hero-copy { padding-bottom: 0; }
   .hero-copy .eyebrow { font-size: 10px; line-height: 1.6; letter-spacing: .03em; gap: 7px; }
-  .hero-title { font-size: clamp(36px, 10.4vw, 44px); line-height: 1.25; letter-spacing: .06em; margin: 12px 0 8px; }
+  .hero-title { font-size: clamp(30px, 8.8vw, 36px); line-height: 1.25; letter-spacing: .06em; margin: 12px 0 8px; }
   .hero-subtitle { font-size: 16px; line-height: 1.6; margin: 0 0 12px; letter-spacing: .02em; }
   .hero-text { font-size: 14px; line-height: 1.75; margin: 0; }
   .hero-footnote { margin-top: 12px; font-size: 10px; gap: 6px; align-items: baseline; }
@@ -235,7 +235,8 @@ onUnmounted(() => visitorRequest.abort())
   .interest-foot { font-size: 10px; gap: 8px; padding-top: 10px; }
   .explore-progress { font-size: 9px; gap: 6px; }
   .explore-progress b { font-size: 13px; }
-  .visitor-line { margin-top: 12px; }
+  .visitor-line { margin-bottom: 8px; }
+  .visitor-count { gap: 6px; font-size: 10px; }
   .home-modal { padding: 12px; }
   .qr-dialog { padding: 56px 22px 22px; }
   .qr-dialog h2 { font-size: 22px; margin-block: 12px; }
