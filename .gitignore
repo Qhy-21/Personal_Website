@@ -1,7 +1,26 @@
-node_modules
-dist
-backend
-_archive
-data.db
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data and logs
 *.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Test and tool output
+coverage/
+.vite/
+
+# OS and editor files
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -54,7 +54,7 @@
 │   │   └── useTournament.js # 淘汰赛状态管理逻辑
 │   ├── data/                # 数据模块
 │   │   ├── skills.js        # 技能数据（4 组进度条）
-│   │   ├── journals.js      # 诗歌/碎碎念数据
+│   │   ├── journal/        # 文章、随笔、诗歌及默认篇目配置
 │   │   ├── interests.js     # 兴趣标签定义（16 个兴趣）
 │   │   ├── mlCards.js       # ML 知识树卡片
 │   │   ├── interests/       # 各兴趣的描述 Markdown + 配图（15 个子目录）
@@ -70,9 +70,7 @@
 │   └── visitor.js           # Vercel Serverless 访客计数（Upstash Redis REST API）
 ├── public/                  # 静态资源
 │   ├── avatar.png
-│   ├── Qhy_introduction.html
 │   └── wechat-qr.jpg
-├── _archive/                # 已归档的旧文件（.gitignore）
 ├── index.html
 ├── vite.config.js
 ├── vercel.json              # Vercel SPA 路由 fallback

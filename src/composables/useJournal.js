@@ -7,20 +7,19 @@ const md = new MarkdownIt({
 })
 
 // ===== 从 Vite 加载三个分类的合并 MD 文件 =====
-const rawModules = import.meta.glob('../data/{articles,essays,poems}/*.md', { query: '?raw', import: 'default', eager: true })
+const rawModules = import.meta.glob('../data/journal/*.md', { query: '?raw', import: 'default', eager: true })
 
 function getRaw(category) {
-  // 路径映射：articles -> articles/articles.md；essays -> essays/essays.md；poems -> poems/poems.md
   const lookup = {
-    articles: '../data/articles/articles.md',
-    essays: '../data/essays/essays.md',
-    poems: '../data/poems/poems.md',
+    articles: '../data/journal/articles.md',
+    essays: '../data/journal/essays.md',
+    poems: '../data/journal/poems.md',
   }
   const key = Object.keys(rawModules).find(k => k.endsWith(lookup[category]?.replace('../data/', '')))
   if (key) return rawModules[key] || ''
   // 备用：按文件名匹配
   for (const k of Object.keys(rawModules)) {
-    if (k.includes(`/${category}/${category}.md`)) return rawModules[k] || ''
+    if (k.includes(`/journal/${category}.md`)) return rawModules[k] || ''
   }
   return ''
 }
