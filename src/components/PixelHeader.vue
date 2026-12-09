@@ -214,6 +214,7 @@ onUnmounted(() => {
         <button type="button" class="lang-toggle" @click="toggleLang" :aria-label="locale === 'zh-CN' ? 'Switch to English' : '切换到中文'"><span :class="{ active: locale === 'zh-CN' }">中</span><span class="lang-divider" aria-hidden="true">/</span><span :class="{ active: locale === 'en' }">EN</span></button>
       </div>
     </div>
+    <div id="reading-progress-slot"></div>
   </header>
 </template>
 

@@ -7,7 +7,6 @@ import { defaultEntries } from '../data/journal/journalConfig.js'
 import MarkdownBody from '../components/journal/MarkdownBody.vue'
 import SiteIcon from '../components/SiteIcon.vue'
 import { useDialog } from '../composables/useDialog.ts'
-import { useReadingMotion } from '../composables/useReadingMotion.ts'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,8 +24,6 @@ const slug = computed(() => route.params.slug || null)
 const content = ref('')
 const entries = ref([])
 const loading = ref(false)
-const readerRef = ref(null)
-useReadingMotion(readerRef)
 const mobileSidebarOpen = ref(false)
 const { dialogRef } = useDialog(mobileSidebarOpen)
 
@@ -171,61 +168,59 @@ function goToEntry(e) {
   }
 }
 
-// ===== 随笔模式：IntersectionObserver 同步目录高亮 =====
-let observer = null
+const reader = ref(null)
+const progress = ref(null)
+let progressFrame = 0
+let readerObserver
 
-function setupEssayObserver() {
-  if (observer) {
-    observer.disconnect()
-    observer = null
+function updateProgress() {
+  progressFrame = 0
+  let body = reader.value?.querySelector('.markdown-body')
+  if (isEssayMode.value && body) {
+    // Use the same reading line for the active essay and the directory.
+    const line = (document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0) + 24
+    let low = 0
+    let high = entries.value.length
+    while (low < high) {
+      const mid = (low + high) >>> 1
+      if ((essayRefs.value[mid]?.getBoundingClientRect().top ?? Infinity) <= line) low = mid + 1
+      else high = mid
+    }
+    const index = Math.max(0, low - 1)
+    activeEssaySlug.value = entries.value[index]?.slug ?? ''
+    body = essayRefs.value[index]?.querySelector('.markdown-body')
   }
-  if (!isEssayMode.value) return
-
-  nextTick(() => {
-    const els = essayRefs.value.filter(Boolean)
-    if (!els.length) return
-
-    observer = new IntersectionObserver(
-      (obsEntries) => {
-        // 选"最靠近视口顶部 120px 线、且已滚过该线"的那一篇
-        let bestIdx = -1
-        let bestTop = -Infinity
-        for (let i = 0; i < essayRefs.value.length; i++) {
-          const el = essayRefs.value[i]
-          if (!el) continue
-          const top = el.getBoundingClientRect().top
-          if (top <= 120 && top > bestTop) {
-            bestTop = top
-            bestIdx = i
-          }
-        }
-        // 若都不在上方，取第一个进入视口的
-        if (bestIdx === -1) {
-          for (let i = 0; i < essayRefs.value.length; i++) {
-            const el = essayRefs.value[i]
-            if (!el) continue
-            const top = el.getBoundingClientRect().top
-            if (top >= 0) {
-              bestIdx = i
-              break
-            }
-          }
-        }
-        if (bestIdx >= 0) {
-          activeEssaySlug.value = entries.value[bestIdx].slug
-        }
-      },
-      { rootMargin: '-120px 0px -60% 0px', threshold: [0, 0.25, 0.5, 1] }
-    )
-
-    els.forEach((el) => observer.observe(el))
-  })
+  if (!body) {
+    progress.value = null
+    return
+  }
+  const { top, height } = body.getBoundingClientRect()
+  progress.value = height > 0
+    ? Math.floor(100 * Math.max(0, Math.min(1, (window.innerHeight - top) / height)))
+    : null
 }
 
-watch(() => entries.value, setupEssayObserver)
+function scheduleProgress() {
+  if (!progressFrame) progressFrame = requestAnimationFrame(updateProgress)
+}
 
+onMounted(() => {
+  readerObserver = new ResizeObserver(scheduleProgress)
+  window.addEventListener('scroll', scheduleProgress, { passive: true })
+  window.addEventListener('resize', scheduleProgress)
+  scheduleProgress()
+})
+watch(reader, (element, previous) => {
+  if (previous) readerObserver?.unobserve(previous)
+  if (element) readerObserver?.observe(element)
+  scheduleProgress()
+}, { flush: 'post' })
+watch([content, entries, slug], scheduleProgress, { flush: 'post' })
 onBeforeUnmount(() => {
-  if (observer) observer.disconnect()
+  readerObserver?.disconnect()
+  window.removeEventListener('scroll', scheduleProgress)
+  window.removeEventListener('resize', scheduleProgress)
+  cancelAnimationFrame(progressFrame)
 })
 
 onMounted(load)
@@ -233,6 +228,12 @@ watch(() => route.fullPath, load)
 </script>
 
 <template>
+  <Teleport to="#reading-progress-slot">
+    <div v-if="reader && progress !== null" class="reading-progress" role="progressbar" :aria-label="locale === 'en' ? 'Reading progress' : '正文阅读进度'" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
+      <span class="reading-progress-track" aria-hidden="true"><span :style="{ width: `${progress}%` }"></span></span>
+      <span class="reading-progress-value" aria-hidden="true">{{ progress }}%</span>
+    </div>
+  </Teleport>
   <div class="journal-detail">
     <!-- Breadcrumb -->
     <nav class="detail-nav" :aria-label="locale === 'en' ? 'Reading location' : '阅读位置'">
@@ -261,7 +262,7 @@ watch(() => route.fullPath, load)
     <!-- ===== Reader Layout ===== -->
     <div v-else class="reader-layout">
       <!-- Left: 全部文章目录 -->
-      <aside class="article-sidebar" data-lenis-prevent>
+      <aside class="article-sidebar">
         <div class="sidebar-header">
           <span class="sidebar-title">{{ categoryTitle }}</span>
           <span class="sidebar-count">{{ entries.length }} {{ locale === 'en' ? 'entries' : '篇' }}</span>
@@ -288,7 +289,7 @@ watch(() => route.fullPath, load)
       </aside>
 
       <!-- Right: 文章内容 -->
-      <div ref="readerRef" class="reader-main">
+      <div ref="reader" class="reader-main">
         <div class="reading-eyebrow"><span>QHY / {{ category === 'poems' ? 'POETRY' : category === 'essays' ? 'FRAGMENTS' : 'STORIES' }}</span><span v-if="entryMeta?.date">{{ entryMeta.date }}</span></div>
         <!-- 随笔模式：全部铺开，序号 + 正文 -->
         <template v-if="isEssayMode">
@@ -345,7 +346,7 @@ watch(() => route.fullPath, load)
       </button>
       <Teleport to="body">
         <Transition name="sidebar-slide">
-          <div v-if="mobileSidebarOpen" class="sidebar-overlay" data-lenis-prevent @click.self="mobileSidebarOpen = false">
+          <div v-if="mobileSidebarOpen" class="sidebar-overlay" @click.self="mobileSidebarOpen = false">
             <div id="mobile-reading-contents" ref="dialogRef" class="sidebar-panel" role="dialog" aria-modal="true" :aria-label="t('journal.toc')" tabindex="-1">
               <div class="sidebar-panel-header">
                 <span class="sidebar-panel-title">{{ categoryTitle }}</span>
@@ -379,6 +380,11 @@ watch(() => route.fullPath, load)
 </template>
 
 <style scoped>
+.reading-progress { position: absolute; inset: 100% 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 0 0 8px 8px; pointer-events: none; }
+.reading-progress-track { flex: 1; height: 2px; background: var(--border-strong); }
+.reading-progress-track > span { display: block; height: 100%; background: var(--accent); }
+.reading-progress-value { color: var(--text-muted); text-align: end; min-width: 4ch; font: 11px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+
 .journal-detail { padding-bottom: 48px; }
 .detail-empty h1 { font: 500 34px/1.5 var(--font-display); color: var(--text); margin: 0 0 20px; }
 .detail-nav { display: flex; align-items: center; gap: 20px; margin: 12px 0 40px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
@@ -408,8 +414,7 @@ watch(() => route.fullPath, load)
 .sidebar-entry-date { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
 .reader-main { min-width: 0; padding: clamp(28px, 4vw, 52px); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 .reading-eyebrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--text-muted); }
-:global(html.lenis) { scroll-behavior: auto; }
-.reader-main :deep(.markdown-body) { transform: skewY(var(--reading-skew, 0deg)); transition: transform 140ms ease-out; font-size: 17px; line-height: 1.95; color: var(--text); }
+.reader-main :deep(.markdown-body) {  font-size: 17px; line-height: 1.95; color: var(--text); }
 .reader-main :deep(.markdown-body h1) { font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 32px); font-weight: 500; color: var(--text); padding-bottom: 20px; margin-bottom: 28px; line-height: 1.5; letter-spacing: .02em; }
 .reader-main :deep(.markdown-body h2), .reader-main :deep(.markdown-body h3) { font-family: var(--font-display); color: var(--text); line-height: 1.6; }
 .reader-main :deep(.markdown-body p) { line-height: 2; margin-bottom: 24px; }
