@@ -214,13 +214,14 @@ onUnmounted(() => {
         <button type="button" class="lang-toggle" @click="toggleLang" :aria-label="locale === 'zh-CN' ? 'Switch to English' : '切换到中文'"><span :class="{ active: locale === 'zh-CN' }">中</span><span class="lang-divider" aria-hidden="true">/</span><span :class="{ active: locale === 'en' }">EN</span></button>
       </div>
     </div>
-    <div id="reading-progress-slot"></div>
+    <div id="reading-header-slot"></div>
   </header>
 </template>
 
 <style scoped>
 .site-header { position: sticky; top: 12px; z-index: 100; margin-bottom: 24px; }
 .header-inner { display: grid; grid-template-columns: 150px minmax(0, 1fr) 108px; align-items: center; gap: 14px; min-height: 86px; padding: 8px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-card) 91%, transparent); box-shadow: var(--shadow-sm); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.header-inner:has(+ #reading-header-slot > *) { border-radius: var(--radius-md) var(--radius-md) 0 0; }
 .site-logo { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .logo-mark { color: var(--accent); width: 22px; flex-shrink: 0; }
 .logo-copy { display: flex; flex-direction: column; gap: 7px; }

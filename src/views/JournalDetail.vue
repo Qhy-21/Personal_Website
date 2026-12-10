@@ -117,6 +117,15 @@ function resolveDefaultEntry(list) {
   return list[0]
 }
 
+function scrollToEssay(index, behavior) {
+  const target = essayRefs.value[index]
+  if (!target) return
+  // The toolbar may have resized the header before its scroll offset updates.
+  const header = document.querySelector('.site-header')
+  const stickyBottom = header ? header.offsetHeight + (parseFloat(getComputedStyle(header).top) || 0) : 0
+  window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - stickyBottom - 20, behavior })
+}
+
 async function load() {
   if (!category.value) return
   loading.value = true
@@ -132,12 +141,7 @@ async function load() {
       const target = resolveDefaultEntry(entries.value)
       activeEssaySlug.value = target.slug
       // 等 DOM 渲染完再滚动到对应随笔
-      nextTick(() => {
-        const idx = entries.value.findIndex((e) => e.slug === target.slug)
-        if (idx >= 0 && essayRefs.value[idx]) {
-          essayRefs.value[idx].scrollIntoView({ behavior: 'auto', block: 'start' })
-        }
-      })
+      nextTick(() => scrollToEssay(entries.value.indexOf(target), 'auto'))
       return
     }
 
@@ -158,10 +162,7 @@ function goToEntry(e) {
   mobileSidebarOpen.value = false
   if (isEssayMode.value) {
     // 随笔模式：平滑滚动到对应随笔
-    const idx = entries.value.findIndex((item) => item.slug === e.slug)
-    if (idx >= 0 && essayRefs.value[idx]) {
-      essayRefs.value[idx].scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-    }
+    scrollToEssay(entries.value.findIndex((item) => item.slug === e.slug), scrollBehavior())
   } else {
     router.push(`/journal/${category.value}/${e.slug}`)
     window.scrollTo({ top: 0, behavior: scrollBehavior() })
@@ -169,7 +170,8 @@ function goToEntry(e) {
 }
 
 const reader = ref(null)
-const progress = ref(null)
+const progress = ref(0)
+const showProgress = computed(() => isEssayMode.value ? entries.value.length > 0 : Boolean(content.value))
 let progressFrame = 0
 let readerObserver
 
@@ -191,13 +193,13 @@ function updateProgress() {
     body = essayRefs.value[index]?.querySelector('.markdown-body')
   }
   if (!body) {
-    progress.value = null
+    progress.value = 0
     return
   }
   const { top, height } = body.getBoundingClientRect()
   progress.value = height > 0
     ? Math.floor(100 * Math.max(0, Math.min(1, (window.innerHeight - top) / height)))
-    : null
+    : 0
 }
 
 function scheduleProgress() {
@@ -228,26 +230,26 @@ watch(() => route.fullPath, load)
 </script>
 
 <template>
-  <Teleport to="#reading-progress-slot">
-    <div v-if="reader && progress !== null" class="reading-progress" role="progressbar" :aria-label="locale === 'en' ? 'Reading progress' : '正文阅读进度'" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
-      <span class="reading-progress-track" aria-hidden="true"><span :style="{ width: `${progress}%` }"></span></span>
-      <span class="reading-progress-value" aria-hidden="true">{{ progress }}%</span>
+  <Teleport to="#reading-header-slot">
+    <div class="reader-toolbar">
+      <div v-if="showProgress" class="reading-progress" role="progressbar" :aria-label="locale === 'en' ? 'Reading progress' : '正文阅读进度'" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
+        <span class="reading-progress-track" aria-hidden="true"><span :style="{ width: `${progress}%` }"></span></span>
+        <span class="reading-progress-value" aria-hidden="true">{{ progress }}%</span>
+      </div>
+      <nav class="detail-nav" :aria-label="locale === 'en' ? 'Reading location' : '阅读位置'">
+        <router-link to="/journal" class="reader-back"><SiteIcon name="arrow-left" />{{ t('journal.backToJournal') }}</router-link>
+        <span v-if="categoryTitle" class="detail-breadcrumb">
+          <span aria-hidden="true">/</span>
+          <span class="breadcrumb-current">{{ categoryTitle }}</span>
+          <template v-if="entryTitle">
+            <span aria-hidden="true">/</span>
+            <span class="breadcrumb-entry" aria-current="page">{{ entryTitle }}</span>
+          </template>
+        </span>
+      </nav>
     </div>
   </Teleport>
   <div class="journal-detail">
-    <!-- Breadcrumb -->
-    <nav class="detail-nav" :aria-label="locale === 'en' ? 'Reading location' : '阅读位置'">
-      <router-link to="/journal" class="reader-back"><SiteIcon name="arrow-left" />{{ t('journal.backToJournal') }}</router-link>
-      <span v-if="categoryTitle" class="detail-breadcrumb">
-        <span class="breadcrumb-sep">/</span>
-        <span class="breadcrumb-current">{{ categoryTitle }}</span>
-        <template v-if="entryTitle">
-          <span class="breadcrumb-sep">/</span>
-          <span class="breadcrumb-entry">{{ entryTitle }}</span>
-        </template>
-      </span>
-    </nav>
-
     <!-- Loading -->
     <div v-if="loading" class="detail-loading">
       <p>{{ t('site.loading') }}</p>
@@ -380,21 +382,22 @@ watch(() => route.fullPath, load)
 </template>
 
 <style scoped>
-.reading-progress { position: absolute; inset: 100% 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 0 0 8px 8px; pointer-events: none; }
+.reader-toolbar { background: var(--bg-card); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); box-shadow: var(--shadow-sm); }
+.reading-progress { display: flex; align-items: center; gap: 8px; padding: 2px 12px; border-bottom: 1px solid var(--border); }
 .reading-progress-track { flex: 1; height: 2px; background: var(--border-strong); }
 .reading-progress-track > span { display: block; height: 100%; background: var(--accent); }
 .reading-progress-value { color: var(--text-muted); text-align: end; min-width: 4ch; font: 11px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .journal-detail { padding-bottom: 48px; }
 .detail-empty h1 { font: 500 34px/1.5 var(--font-display); color: var(--text); margin: 0 0 20px; }
-.detail-nav { display: flex; align-items: center; gap: 20px; margin: 12px 0 40px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
-.reader-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-size: 14px; }
+.detail-nav { display: flex; align-items: center; gap: 12px; padding-inline: 14px; }
+.reader-back { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; color: var(--text); font-size: 14px; white-space: nowrap; }
 .reader-back :deep(svg) { width: 18px; height: 18px; }
 .reader-back:hover { color: var(--accent); }
-.detail-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; color: var(--text-muted); min-width: 0; }
-.breadcrumb-sep { color: var(--text-muted); }
+.reader-back:focus-visible { outline-offset: 2px; border-radius: var(--radius-sm); }
+.detail-breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
 .breadcrumb-current { color: var(--text); }
-.breadcrumb-entry { color: var(--text-muted); overflow-wrap: anywhere; }
+.breadcrumb-entry { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .detail-loading, .detail-empty { text-align: center; padding: 96px 24px; color: var(--text-muted); font-size: 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .detail-empty h1 { font-size: clamp(26px, 3vw, 32px); }
 .reader-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: flex-start; }
@@ -456,8 +459,6 @@ watch(() => route.fullPath, load)
   .journal-detail { padding-bottom: 72px; }
 }
 @media (max-width: 600px) {
-  .detail-nav { gap: 4px 20px; margin-bottom: 24px; padding-bottom: 16px; }
-  .detail-breadcrumb { font-size: 12px; gap: 8px; }
   .reader-main { padding: 28px 20px; }
   .reader-main :deep(.markdown-body) { font-size: 16px; }
   .reader-main :deep(.markdown-body h1) { font-size: 24px; }
@@ -469,8 +470,8 @@ watch(() => route.fullPath, load)
 }
 @media (max-width: 640px) {
   .journal-detail { padding-bottom: 60px; }
-  .detail-nav { gap: 0 12px; margin: 0 0 14px; padding-bottom: 10px; }
-  .reader-back { min-height: 44px; font-size: 13px; }
+  .detail-nav { gap: 8px; padding-inline: 10px; }
+  .reader-back { gap: 6px; font-size: 13px; }
   .detail-breadcrumb { gap: 6px; font-size: 11px; }
   .reader-main { padding: 18px 14px; }
   .reading-eyebrow { margin-bottom: 16px; gap: 8px; font-size: 9px; }
