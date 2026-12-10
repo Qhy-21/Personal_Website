@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { shallowRef, watch, provide, nextTick, onUnmounted } from 'vue'
+import { defineAsyncComponent, shallowRef, watch, provide, nextTick, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PixelHeader from './components/PixelHeader.vue'
 import PixelFooter from './components/PixelFooter.vue'
 import MatrixRain from './components/MatrixRain.vue'
 import { useSharedCardLight } from './composables/useSharedCardLight'
+import { pixelSnowConfig } from './config/pixelSnow'
+
+const PixelSnow = defineAsyncComponent(() => import('./components/PixelSnow.vue'))
 useSharedCardLight()
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -108,8 +111,11 @@ onUnmounted(() => {
 <template>
   <a href="#main-content" class="skip-link">{{ locale === 'en' ? 'Skip to content' : '跳到主要内容' }}</a>
   <MatrixRain v-if="!splashDone" @done="finishSplash" />
-  <div class="background-stars" aria-hidden="true"></div>
-  <div class="background-grid" aria-hidden="true"></div>
+  <div class="site-background" aria-hidden="true">
+    <div class="background-stars"></div>
+    <div class="background-grid"></div>
+    <PixelSnow v-if="pixelSnowConfig.enabled && splashDone && !route.meta.hidePixelSnow" :theme="theme" />
+  </div>
   <div v-if="fallbackWipe" ref="wipeRef" class="theme-wipe" :class="wipeDirection" aria-hidden="true"></div>
   <div class="pixel-page" :inert="!splashDone">
     <PixelHeader />

@@ -73,8 +73,9 @@ img { max-width: 100%; }
 .site-main { flex: 1; min-width: 0; outline: none; }
 .skip-link { position: fixed; top: 12px; left: 24px; z-index: 10000; transform: translateY(-160%); background: var(--bg-card); color: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius-sm); padding: 12px 20px; }
 .skip-link:focus { transform: translateY(0); }
-.background-grid { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(var(--grid-color) 1px, transparent 1px); background-size: 20px 20px; mask-image: linear-gradient(transparent, #000 50%, transparent); }
-.background-stars { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse at 95% 2%, var(--accent-light), transparent 45%); }
+.site-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.background-grid { position: absolute; inset: 0; background-image: radial-gradient(var(--grid-color) 1px, transparent 1px); background-size: 20px 20px; mask-image: linear-gradient(transparent, #000 50%, transparent); }
+.background-stars { position: absolute; inset: 0; background: radial-gradient(ellipse at 95% 2%, var(--accent-light), transparent 45%); }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font: 11px/1.6 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; margin: 0; }
 .pixel-spark { display: inline-block; width: 7px; height: 7px; background: var(--accent); box-shadow: 7px 0 var(--accent-light), 0 -7px var(--accent-light); flex-shrink: 0; }
 .section { margin-bottom: 48px; }

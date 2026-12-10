@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+const journalReader = {
+  component: () => import('../views/JournalDetail.vue'),
+  meta: { hidePixelSnow: true },
+}
+
 const routes = [
   { path: '/', name: 'Home', component: () => import('../views/Home.vue') },
   { path: '/about', name: 'About', component: () => import('../views/About.vue') },
@@ -7,14 +12,14 @@ const routes = [
   { path: '/projects', redirect: '/' },
   { path: '/journal', name: 'Journal', component: () => import('../views/Journal.vue') },
   // Articles (文章)
-  { path: '/journal/articles', name: 'JournalArticles', component: () => import('../views/JournalDetail.vue') },
-  { path: '/journal/articles/:slug', name: 'JournalArticle', component: () => import('../views/JournalDetail.vue') },
+  { path: '/journal/articles', name: 'JournalArticles', ...journalReader },
+  { path: '/journal/articles/:slug', name: 'JournalArticle', ...journalReader },
   // Essays (随笔)
-  { path: '/journal/essays', name: 'JournalEssays', component: () => import('../views/JournalDetail.vue') },
-  { path: '/journal/essays/:slug', name: 'JournalEssay', component: () => import('../views/JournalDetail.vue') },
+  { path: '/journal/essays', name: 'JournalEssays', ...journalReader },
+  { path: '/journal/essays/:slug', name: 'JournalEssay', ...journalReader },
   // Poems (诗歌)
-  { path: '/journal/poems', name: 'JournalPoems', component: () => import('../views/JournalDetail.vue') },
-  { path: '/journal/poems/:slug', name: 'JournalPoem', component: () => import('../views/JournalDetail.vue') },
+  { path: '/journal/poems', name: 'JournalPoems', ...journalReader },
+  { path: '/journal/poems/:slug', name: 'JournalPoem', ...journalReader },
   { path: '/contact', redirect: '/about' },
   { path: '/guestbook', name: 'Guestbook', component: () => import('../views/Guestbook.vue') },
   { path: '/xusong-bot', name: 'XusongBot', component: () => import('../views/XusongBot.vue') },

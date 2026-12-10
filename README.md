@@ -87,6 +87,14 @@ npm run dev
 
 访问 http://localhost:5173
 
+## 调整像素雪
+
+打开 [`src/config/pixelSnow.ts`](src/config/pixelSnow.ts)，修改冒号右边的值即可。`enabled: false` 会关闭全站飘雪；`enabled: true` 会在普通页面显示飘雪，碎碎念阅读页仍不显示。
+
+调节 `density`（密度）、`speed`（速度）、`wind`（风力）和 `sway`（摇摆），以及 `colors.light` / `colors.dark`（白天 / 夜间颜色）。每个选项旁都有中文说明和建议范围。
+
+本地运行 `npm run dev` 时保存并刷新页面即可预览；要更新线上网站，需要重新构建部署。
+
 ## 部署
 
 ```bash
