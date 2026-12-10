@@ -438,7 +438,7 @@ watch(() => route.fullPath, load)
 .sidebar-fab :deep(svg), .sidebar-panel-close :deep(svg) { width: 20px; height: 20px; }
 .sidebar-fab:hover { border-color: var(--accent); background: var(--bg-elevated); }
 .sidebar-overlay { position: fixed; inset: 0; z-index: 200; background: rgb(20 14 31 / .5); backdrop-filter: blur(6px); }
-.sidebar-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 90vw); background: var(--bg-card); border-left: 1px solid var(--border-strong); padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; box-shadow: var(--shadow-md); }
+.sidebar-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(360px, 75vw); background: var(--bg-card); border-left: 1px solid var(--border-strong); padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; box-shadow: var(--shadow-md); }
 .sidebar-panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .sidebar-panel-title { font-family: var(--font-display); font-size: 24px; font-weight: 500; color: var(--text); }
 .sidebar-panel-close { appearance: none; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); cursor: pointer; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
