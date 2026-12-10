@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { listEntries } from '../composables/useJournal.js'
@@ -11,6 +11,13 @@ import { useDialog } from '../composables/useDialog.ts'
 const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
+const compactHeader = inject('readingHeaderCompact', ref(false))
+
+const COLLAPSE_DISTANCE = 96
+const EXPAND_DISTANCE = 48
+const TOP_BUFFER = 32
+let scrollTurn = 0
+let essayJump = null
 
 const category = computed(() => {
   if (route.path.includes('/articles')) return 'articles'
@@ -117,17 +124,67 @@ function resolveDefaultEntry(list) {
   return list[0]
 }
 
+function clampScrollTop(top) {
+  // Ignore rubber-band overscroll at either end of the page.
+  const { scrollHeight, clientHeight } = document.documentElement
+  return Math.max(0, Math.min(top, scrollHeight - clientHeight))
+}
+
+function finishEssayJump() {
+  if (!essayJump) return
+  essayJump = null
+  scrollTurn = clampScrollTop(window.scrollY)
+}
+
+function onScrollKey(event) {
+  if (essayJump && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) finishEssayJump()
+}
+
+function updateReadingHeader() {
+  const top = clampScrollTop(window.scrollY)
+  if (essayJump) {
+    scrollTurn = top
+    if (Math.abs(top - essayJump.top) <= 2 || performance.now() >= essayJump.deadline) essayJump = null
+    return
+  }
+  if (mobileSidebarOpen.value || document.activeElement?.closest('#site-navigation')) {
+    scrollTurn = top
+    return
+  }
+  if (top <= TOP_BUFFER) {
+    compactHeader.value = false
+    scrollTurn = 0
+    return
+  }
+  // Track distance from the most recent high/low point, not one scroll event.
+  scrollTurn = compactHeader.value ? Math.max(scrollTurn, top) : Math.min(scrollTurn, top)
+  const change = compactHeader.value ? scrollTurn - top >= EXPAND_DISTANCE : top - scrollTurn >= COLLAPSE_DISTANCE
+  if (change) {
+    compactHeader.value = !compactHeader.value
+    scrollTurn = top
+  }
+}
+
 function scrollToEssay(index, behavior) {
   const target = essayRefs.value[index]
   if (!target) return
-  // The toolbar may have resized the header before its scroll offset updates.
   const header = document.querySelector('.site-header')
-  const stickyBottom = header ? header.offsetHeight + (parseFloat(getComputedStyle(header).top) || 0) : 0
-  window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - stickyBottom - 20, behavior })
+  const content = header?.querySelector('.site-header-content')
+  const stickyBottom = content ? content.getBoundingClientRect().height + (parseFloat(getComputedStyle(header).top) || 0) : 0
+  const top = clampScrollTop(window.scrollY + target.getBoundingClientRect().top - stickyBottom - 20)
+  // A contents jump should keep the header height used to align its target.
+  essayJump = behavior === 'smooth' && Math.abs(top - window.scrollY) > 2
+    ? { top, deadline: performance.now() + 1200 }
+    : null
+  window.scrollTo({ top, behavior })
+  scrollTurn = clampScrollTop(window.scrollY)
 }
 
 async function load() {
   if (!category.value) return
+  compactHeader.value = false
+  essayJump = null
+  scrollTurn = clampScrollTop(window.scrollY)
   loading.value = true
   try {
     entries.value = listEntries(category.value)
@@ -141,7 +198,7 @@ async function load() {
       const target = resolveDefaultEntry(entries.value)
       activeEssaySlug.value = target.slug
       // 等 DOM 渲染完再滚动到对应随笔
-      nextTick(() => scrollToEssay(entries.value.indexOf(target), 'auto'))
+      nextTick(() => scrollToEssay(entries.value.indexOf(target), 'instant'))
       return
     }
 
@@ -178,9 +235,10 @@ let readerObserver
 function updateProgress() {
   progressFrame = 0
   let body = reader.value?.querySelector('.markdown-body')
+  if (body) updateReadingHeader()
   if (isEssayMode.value && body) {
     // Use the same reading line for the active essay and the directory.
-    const line = (document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0) + 24
+    const line = (document.querySelector('.site-header-content')?.getBoundingClientRect().bottom ?? 0) + 24
     let low = 0
     let high = entries.value.length
     while (low < high) {
@@ -208,6 +266,12 @@ function scheduleProgress() {
 
 onMounted(() => {
   readerObserver = new ResizeObserver(scheduleProgress)
+  const headerContent = document.querySelector('.site-header-content')
+  if (headerContent) readerObserver.observe(headerContent)
+  document.addEventListener('scrollend', finishEssayJump)
+  window.addEventListener('wheel', finishEssayJump, { passive: true })
+  window.addEventListener('touchmove', finishEssayJump, { passive: true })
+  window.addEventListener('keydown', onScrollKey)
   window.addEventListener('scroll', scheduleProgress, { passive: true })
   window.addEventListener('resize', scheduleProgress)
   scheduleProgress()
@@ -219,7 +283,12 @@ watch(reader, (element, previous) => {
 }, { flush: 'post' })
 watch([content, entries, slug], scheduleProgress, { flush: 'post' })
 onBeforeUnmount(() => {
+  compactHeader.value = false
   readerObserver?.disconnect()
+  document.removeEventListener('scrollend', finishEssayJump)
+  window.removeEventListener('wheel', finishEssayJump)
+  window.removeEventListener('touchmove', finishEssayJump)
+  window.removeEventListener('keydown', onScrollKey)
   window.removeEventListener('scroll', scheduleProgress)
   window.removeEventListener('resize', scheduleProgress)
   cancelAnimationFrame(progressFrame)
@@ -231,7 +300,7 @@ watch(() => route.fullPath, load)
 
 <template>
   <Teleport to="#reading-header-slot">
-    <div class="reader-toolbar">
+    <div class="reader-toolbar" :class="{ 'is-compact': compactHeader }">
       <div v-if="showProgress" class="reading-progress" role="progressbar" :aria-label="locale === 'en' ? 'Reading progress' : '正文阅读进度'" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
         <span class="reading-progress-track" aria-hidden="true"><span :style="{ width: `${progress}%` }"></span></span>
         <span class="reading-progress-value" aria-hidden="true">{{ progress }}%</span>
@@ -425,7 +494,7 @@ watch(() => route.fullPath, load)
 .reader-main :deep(.markdown-body a) { text-decoration: underline; text-underline-offset: 4px; }
 .reader-main :deep(.markdown-body pre) { max-width: 100%; }
 .essay-collection-title { font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 32px); font-weight: 500; margin: 0 0 32px; line-height: 1.4; }
-.essay-block { scroll-margin-top: 8px; margin-bottom: 48px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
+.essay-block { margin-bottom: 48px; padding-bottom: 40px; border-bottom: 1px solid var(--border); }
 .essay-block:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
 .essay-number { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-bottom: 20px; font-variant-numeric: tabular-nums; }
 .essay-number::before { content: '— '; }
@@ -489,6 +558,12 @@ watch(() => route.fullPath, load)
   .sidebar-panel { padding-inline: 16px; }
   .detail-loading, .detail-empty { padding: 44px 18px; }
   .detail-empty h1 { font-size: 22px; margin-bottom: 14px; }
+}
+/* On short landscape screens, the expanded main navigation already shares the logo row. */
+@media (min-width: 700px) and (max-width: 980px) and (max-height: 500px) {
+  .reader-toolbar.is-compact { display: grid; grid-template-columns: minmax(0, 1fr) 30%; align-items: center; }
+  .reader-toolbar.is-compact .reading-progress { grid-row: 1; grid-column: 2; border-bottom: 0; }
+  .reader-toolbar.is-compact .detail-nav { grid-row: 1; grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar-slide-enter-active, .sidebar-slide-leave-active, .sidebar-slide-enter-active .sidebar-panel, .sidebar-slide-leave-active .sidebar-panel { transition: none; } }
 </style>

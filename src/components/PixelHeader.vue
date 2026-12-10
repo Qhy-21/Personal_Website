@@ -4,11 +4,14 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import SiteIcon from './SiteIcon.vue'
 
+const props = defineProps<{ compact: boolean }>()
 const route = useRoute()
 const { t, locale } = useI18n()
 const theme = inject<Ref<string>>('theme')
 const toggleTheme = inject<() => void>('toggleTheme')
 const headerRef = shallowRef<HTMLElement | null>(null)
+const headerContentRef = shallowRef<HTMLElement | null>(null)
+const reservedHeight = shallowRef(0)
 const dockRef = shallowRef<HTMLElement | null>(null)
 const visited = shallowRef(new Set<string>())
 const bouncing = shallowRef<string | null>(null)
@@ -53,7 +56,7 @@ function compactLabel(key: string) {
   return t('nav.' + key)
 }
 function magnificationEnabled() {
-  return Boolean(desktopQuery?.matches && pointerQuery?.matches && !motionQuery?.matches)
+  return Boolean(!props.compact && desktopQuery?.matches && pointerQuery?.matches && !motionQuery?.matches)
 }
 function paint(index: number) {
   const width = Math.round((baseWidths[index] + labelWidths[index] * (scales[index] - 1)) * 100) / 100
@@ -71,10 +74,10 @@ function paint(index: number) {
 }
 function updateGeometry() {
   geometryFrame = 0
-  if (disposed || !headerRef.value || !dockRef.value) return
+  if (disposed || !headerRef.value || !headerContentRef.value || !dockRef.value) return
   // Batch all layout reads. Rest centers derive from unscaled text widths,
   // never from the animated links, so the pointer cannot feed back into itself.
-  const headerRect = headerRef.value.getBoundingClientRect()
+  const headerRect = headerContentRef.value.getBoundingClientRect()
   const top = parseFloat(getComputedStyle(headerRef.value).top) || 0
   const stageRect = dockRef.value.getBoundingClientRect()
   const measuredWidths = labels.map(label => label.offsetWidth)
@@ -134,6 +137,7 @@ function onFocus(index: number, event: FocusEvent) {
 }
 function onFocusOut() { if (focusedIndex !== null) { focusedIndex = null; requestFrame() } }
 function resetMotion() {
+  if (motionQuery?.matches) releaseHeaderSpace()
   pointerX = null
   focusedIndex = null
   if (frame) cancelAnimationFrame(frame)
@@ -153,8 +157,19 @@ async function launch(path: string) {
   bouncing.value = path
   bounceTimer = setTimeout(() => { bouncing.value = null }, 750)
 }
+function releaseHeaderSpace() {
+  if (!props.compact) reservedHeight.value = 0
+}
+watch(() => props.compact, compact => {
+  // Preserve the document's scroll geometry while the visible header shrinks.
+  if (compact && headerContentRef.value) {
+    reservedHeight.value = Math.max(reservedHeight.value, headerContentRef.value.getBoundingClientRect().height)
+  }
+  resetMotion()
+})
 watch(locale, async value => { localStorage.setItem('lang', value); await nextTick(); resetMotion() })
 watch(() => route.path, () => {
+  reservedHeight.value = 0
   const current = navItems.find(item => active(item.path))
   if (current) visited.value = new Set([...visited.value, current.path])
   focusedIndex = null
@@ -169,7 +184,7 @@ onMounted(() => {
   names = [...dockRef.value?.querySelectorAll<HTMLElement>('.dock-name') || []]
   labels = [...dockRef.value?.querySelectorAll<HTMLElement>('.nav-label-full') || []]
   headerObserver = new ResizeObserver(scheduleGeometry)
-  if (headerRef.value) headerObserver.observe(headerRef.value)
+  if (headerContentRef.value) headerObserver.observe(headerContentRef.value)
   if (dockRef.value) headerObserver.observe(dockRef.value)
   window.addEventListener('resize', resetMotion)
   window.addEventListener('blur', resetMotion)
@@ -195,33 +210,51 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header ref="headerRef" class="site-header">
-    <div class="header-inner">
-      <router-link to="/" class="site-logo" :aria-label="t('site.title')">
-        <svg class="logo-mark" width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M9 0h9v7h9v9h-9v7H9v-7H0V7h9Z" fill="currentColor"/><path d="M18 23h6v7h-6Z" fill="currentColor" opacity=".35"/></svg>
-        <span class="logo-copy"><span class="logo-text">{{ locale === 'en' ? 'QHY' : '羌花吟' }}<span class="logo-dot">.</span></span><span class="logo-caption">A LITTLE PIXEL WORLD</span></span>
-      </router-link>
-      <div ref="dockRef" class="dock-stage" @pointermove="onPointerMove" @pointerleave="onPointerLeave">
-        <nav id="site-navigation" class="site-nav dock-nav" :aria-label="locale === 'en' ? 'Main navigation' : '主导航'">
-          <router-link v-for="(item, index) in navItems" :key="item.path" :to="item.path" class="dock-link" :class="{ 'is-active': active(item.path), 'is-running': visited.has(item.path), 'is-bouncing': bouncing === item.path }" :data-dock-key="item.key" :aria-current="active(item.path) ? 'page' : undefined" :aria-label="t('nav.' + item.key)" @click="launch(item.path)" @focus="onFocus(index, $event)" @blur="onFocusOut">
-            <span class="dock-name"><span class="nav-label-full">{{ t('nav.' + item.key) }}</span><span class="nav-label-compact">{{ compactLabel(item.key) }}</span></span>
-            <span class="dock-running-dot" aria-hidden="true"></span>
-          </router-link>
-        </nav>
+  <header ref="headerRef" class="site-header" :class="{ 'is-compact': compact }" :style="{ minHeight: reservedHeight ? `${reservedHeight}px` : undefined }">
+    <div ref="headerContentRef" class="site-header-content">
+      <div class="header-inner">
+        <router-link to="/" class="site-logo" :aria-label="t('site.title')">
+          <svg class="logo-mark" width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M9 0h9v7h9v9h-9v7H9v-7H0V7h9Z" fill="currentColor"/><path d="M18 23h6v7h-6Z" fill="currentColor" opacity=".35"/></svg>
+          <span class="logo-copy"><span class="logo-text">{{ locale === 'en' ? 'QHY' : '羌花吟' }}<span class="logo-dot">.</span></span><span class="logo-caption">A LITTLE PIXEL WORLD</span></span>
+        </router-link>
+        <div class="dock-region" :inert="compact" @transitionend.self="releaseHeaderSpace">
+          <div ref="dockRef" class="dock-stage" @pointermove="onPointerMove" @pointerleave="onPointerLeave">
+            <nav id="site-navigation" class="site-nav dock-nav" :aria-label="locale === 'en' ? 'Main navigation' : '主导航'">
+              <router-link v-for="(item, index) in navItems" :key="item.path" :to="item.path" class="dock-link" :class="{ 'is-active': active(item.path), 'is-running': visited.has(item.path), 'is-bouncing': bouncing === item.path }" :data-dock-key="item.key" :aria-current="active(item.path) ? 'page' : undefined" :aria-label="t('nav.' + item.key)" @click="launch(item.path)" @focus="onFocus(index, $event)" @blur="onFocusOut">
+                <span class="dock-name"><span class="nav-label-full">{{ t('nav.' + item.key) }}</span><span class="nav-label-compact">{{ compactLabel(item.key) }}</span></span>
+                <span class="dock-running-dot" aria-hidden="true"></span>
+              </router-link>
+            </nav>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="theme-toggle icon-button" @click="toggleTheme?.()" :aria-label="locale === 'en' ? (theme === 'dark' ? 'Use light theme' : 'Use dark theme') : (theme === 'dark' ? '切换浅色主题' : '切换深色主题')"><SiteIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="18" /></button>
+          <button type="button" class="lang-toggle" @click="toggleLang" :aria-label="locale === 'zh-CN' ? 'Switch to English' : '切换到中文'"><span :class="{ active: locale === 'zh-CN' }">中</span><span class="lang-divider" aria-hidden="true">/</span><span :class="{ active: locale === 'en' }">EN</span></button>
+        </div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="theme-toggle icon-button" @click="toggleTheme?.()" :aria-label="locale === 'en' ? (theme === 'dark' ? 'Use light theme' : 'Use dark theme') : (theme === 'dark' ? '切换浅色主题' : '切换深色主题')"><SiteIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="18" /></button>
-        <button type="button" class="lang-toggle" @click="toggleLang" :aria-label="locale === 'zh-CN' ? 'Switch to English' : '切换到中文'"><span :class="{ active: locale === 'zh-CN' }">中</span><span class="lang-divider" aria-hidden="true">/</span><span :class="{ active: locale === 'en' }">EN</span></button>
-      </div>
+      <div id="reading-header-slot"></div>
     </div>
-    <div id="reading-header-slot"></div>
   </header>
 </template>
 
 <style scoped>
-.site-header { position: sticky; top: 12px; z-index: 100; margin-bottom: 24px; }
-.header-inner { display: grid; grid-template-columns: 150px minmax(0, 1fr) 108px; align-items: center; gap: 14px; min-height: 86px; padding: 8px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-card) 91%, transparent); box-shadow: var(--shadow-sm); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.header-inner:has(+ #reading-header-slot > *) { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.site-header { position: sticky; top: 12px; z-index: 100; margin-bottom: 24px; pointer-events: none; }
+.site-header-content { pointer-events: auto; }
+/* Sticky controls are already visible; focusing them should not apply the article scroll offset. */
+.site-header-content :deep(a), .site-header-content :deep(button) { scroll-margin-top: calc(-1 * var(--header-offset, 120px)); }
+.header-inner { display: grid; grid-template-columns: 150px minmax(0, 1fr) 108px; align-items: center; gap: 14px; min-height: var(--header-inner-height, 86px); padding: 8px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-card) 91%, transparent); box-shadow: var(--shadow-sm); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.header-inner:has(+ #reading-header-slot > *) { border-radius: var(--radius-md) var(--radius-md) 0 0; transition: min-height var(--duration-fast) var(--ease-out); }
+.dock-region { min-width: 0; }
+:where(.site-header:has(#reading-header-slot > *)) .dock-region {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: clip;
+  transition: grid-template-rows var(--duration-fast) var(--ease-out), opacity var(--duration-fast) ease, visibility var(--duration-fast);
+}
+:where(.site-header:has(#reading-header-slot > *)) .dock-region:focus-within { overflow: visible; }
+.site-header.is-compact { --header-inner-height: 62px; }
+.site-header.is-compact .dock-region { grid-template-rows: minmax(0, 0fr); opacity: 0; visibility: hidden; }
+.site-header.is-compact .logo-caption { display: none; }
 .site-logo { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); }
 .logo-mark { color: var(--accent); width: 22px; flex-shrink: 0; }
 .logo-copy { display: flex; flex-direction: column; gap: 7px; }
@@ -255,7 +288,8 @@ onUnmounted(() => {
   .logo-text { font-size: 19px; }
   .logo-caption { display: none; }
   .header-actions { grid-column: 2; grid-row: 1; }
-  .dock-stage { display: block; grid-row: 2; grid-column: 1 / -1; width: 100%; height: auto; padding: 2px 0 0; border-top: 1px solid var(--border); }
+  .dock-region { grid-row: 2; grid-column: 1 / -1; }
+  .dock-stage { display: block; width: 100%; height: auto; padding: 2px 0 0; border-top: 1px solid var(--border); }
   .dock-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 0; }
   .dock-link { display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; min-height: 44px; height: auto; padding: 6px 1px; border-radius: 4px; }
   .dock-name { position: static; width: auto; max-width: 100%; font-size: 11px; line-height: 1.4; white-space: normal; text-align: center; overflow-wrap: anywhere; transform: none; }
@@ -266,6 +300,10 @@ onUnmounted(() => {
   .dock-link.is-bouncing .dock-name { animation: none; }
 }
 @media (max-width: 359px) { .dock-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 700px) and (max-width: 980px) and (max-height: 500px) { .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; } .dock-stage { grid-column: 2; grid-row: 1; padding: 0; border: 0; } .header-actions { grid-column: 3; } }
-@media (prefers-reduced-motion: reduce) { .dock-link.is-bouncing .dock-name { animation: none; } }
+@media (min-width: 700px) and (max-width: 980px) and (max-height: 500px) { .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; } .dock-region { grid-column: 2; grid-row: 1; } .dock-stage { padding: 0; border: 0; } .header-actions { grid-column: 3; } }
+@media (prefers-reduced-motion: reduce) {
+  .header-inner:has(+ #reading-header-slot > *),
+  :where(.site-header:has(#reading-header-slot > *)) .dock-region { transition: none; }
+  .dock-link.is-bouncing .dock-name { animation: none; }
+}
 </style>

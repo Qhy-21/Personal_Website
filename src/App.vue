@@ -13,6 +13,7 @@ useSharedCardLight()
 const { t, locale } = useI18n()
 const route = useRoute()
 const splashDone = shallowRef(false)
+const readingHeaderCompact = shallowRef(false)
 const saved = localStorage.getItem('theme')
 const theme = shallowRef(saved === 'light' || saved === 'dark' ? saved : 'light')
 const mainRef = shallowRef<HTMLElement | null>(null)
@@ -99,6 +100,7 @@ watch(() => route.path, async () => {
   await nextTick()
   mainRef.value?.focus({ preventScroll: true })
 })
+provide('readingHeaderCompact', readingHeaderCompact)
 provide('theme', theme)
 provide('toggleTheme', toggleTheme)
 onUnmounted(() => {
@@ -118,7 +120,7 @@ onUnmounted(() => {
   </div>
   <div v-if="fallbackWipe" ref="wipeRef" class="theme-wipe" :class="wipeDirection" aria-hidden="true"></div>
   <div class="pixel-page" :inert="!splashDone">
-    <PixelHeader />
+    <PixelHeader :compact="readingHeaderCompact" />
     <main id="main-content" ref="mainRef" class="site-main" tabindex="-1"><router-view /></main>
     <PixelFooter />
   </div>
